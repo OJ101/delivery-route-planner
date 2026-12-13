@@ -1,0 +1,4 @@
+deploy.json
+bundle/
+node_modules/
+*.png

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="origin">
+<meta name="theme-color" content="#0f172a">
+<title>Delivery Route</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--g:#16a34a;--a:#d97706;--r:#dc2626;--b:#2563eb;--line:#e2e8f0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.35 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:#0f172a;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{font-size:18px;margin:0}
+#live{font-size:13px;display:flex;align-items:center;gap:6px;background:#1e293b;border-radius:99px;padding:5px 10px;white-space:nowrap}
+#live i{width:9px;height:9px;border-radius:50%;background:#94a3b8;display:inline-block}
+#live.on i{background:#22c55e;box-shadow:0 0 0 3px #22c55e44}#live.poll i{background:#f59e0b}#live.off i{background:#ef4444}
+main{max-width:720px;margin:0 auto;padding:10px}
+section{background:var(--card);border-radius:14px;padding:12px;margin:10px 0;box-shadow:0 1px 2px #0001}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 8px}
+input,button,select{font:inherit;border-radius:12px;border:1px solid #cbd5e1;padding:12px;min-height:50px}
+input{width:100%;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;margin:6px 0}.row>*{flex:1;min-width:0}.row>.fix{flex:none}
+button{background:#fff;font-weight:600;cursor:pointer;color:var(--ink)}
+button.pri{background:var(--b);color:#fff;border-color:var(--b)}
+button.ok{background:var(--g);color:#fff;border-color:var(--g)}
+button.del{color:var(--r)}
+button:disabled{opacity:.5}
+.small{font-size:13px;color:var(--mut)}
+#msg{margin-top:6px;font-size:14px}#msg.err{color:var(--r)}
+#sugg{margin:4px 0 0;padding:0;list-style:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#sugg li{padding:12px;border-bottom:1px solid var(--line);background:#fff}#sugg li:last-child{border:0}
+#banner{border-radius:12px;padding:12px;font-weight:600;margin-bottom:8px}
+#banner.good{background:#dcfce7;color:#14532d}#banner.warn{background:#fee2e2;color:#7f1d1d}
+#map{height:260px;border-radius:12px;overflow:hidden;background:#e2e8f0;position:relative}
+#map iframe{width:100%;height:100%;border:0}
+.stop{display:flex;gap:10px;border:2px solid var(--line);border-left-width:8px;border-radius:12px;padding:10px;margin:8px 0;background:#fff}
+.stop.green{border-left-color:var(--g)}.stop.amber{border-left-color:var(--a)}.stop.red{border-left-color:var(--r);background:#fef2f2}.stop.darkred{border-left-color:#7f1d1d;background:#fee2e2;border-color:#7f1d1d}
+.num{width:34px;height:34px;border-radius:50%;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.stop .body{flex:1;min-width:0}.stop .t{font-weight:700;overflow-wrap:anywhere}
+.chip{display:inline-block;border-radius:99px;padding:2px 9px;font-size:13px;font-weight:700;color:#fff}
+.chip.green{background:var(--g)}.chip.amber{background:var(--a)}.chip.red{background:var(--r)}.chip.darkred{background:#7f1d1d}
+.group{border:2px dashed #94a3b8;border-radius:14px;padding:4px 8px 4px;margin:10px 0}
+.group>.gl{font-size:12px;color:var(--mut);font-weight:700;padding:4px 2px}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.acts button,.acts a{flex:1;min-width:76px;min-height:44px;padding:8px}
+a.btn{display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #cbd5e1;text-decoration:none;color:var(--ink);font-weight:600;background:#fff}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fffffff2;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+#nav a{flex:1;min-width:140px;min-height:58px;font-size:18px;background:var(--b);color:#fff;border:0}
+#nav a.alt{background:#1e293b;font-size:15px}
+.set{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.set label{font-size:12px;color:var(--mut)}
+.why{font-size:13px;font-weight:600;color:#334155;margin:2px 0}.stop.red .why{color:var(--r)}
+.src{font-size:12px;color:var(--mut);margin-top:6px}
+</style></head><body>
+<header><h1>🚚 Delivery Route</h1><div id="live" class="off"><i></i><span id="livet">connecting…</span></div></header>
+<main>
+<section>
+  <h2>Start point</h2>
+  <div id="startfrom" style="font-weight:700;font-size:17px;margin-bottom:6px">Starting from: …</div>
+  <div class="row"><button id="backbase">🏠 Back to base</button><button id="gps">📍 Use my GPS instead</button></div>
+  <div class="row"><input id="base" placeholder="Base postcode (shared)" autocomplete="off" autocapitalize="characters"><button id="setbase" class="fix">Set</button></div>
+  <div class="small" id="startinfo">No start set yet — ETAs will ignore the drive to the first stop.</div>
+</section>
+<section>
+  <h2>Add order</h2>
+  <div class="row"><input id="pc" placeholder="Postcode (e.g. SW1A 1AA)" autocomplete="off" autocapitalize="characters" enterkeyhint="go"></div>
+  <ul id="sugg" hidden></ul>
+  <div class="row"><input id="note" placeholder="Name / note (optional)" autocomplete="off"></div>
+  <div class="row"><div class="small" style="flex:1;align-self:center">Order came in at (blank = now)</div><input id="otime" type="time" style="flex:1"></div>
+  <div class="row"><button id="add" class="pri">➕ Add order</button></div>
+  <div id="msg" class="small"></div>
+</section>
+<section id="plan">
+  <h2>Route</h2>
+  <div id="banner" hidden></div>
+  <div id="map"></div>
+  <div class="src" id="src"></div>
+  <div id="stops"></div>
+  <div id="empty" class="small">No orders yet. Add a postcode above — everyone with this link sees it instantly.</div>
+</section>
+<section id="donesec" hidden>
+  <h2>Delivered (<span id="donen">0</span>)</h2>
+  <div id="done"></div>
+  <div class="row"><button id="cleardone">Clear delivered</button></div>
+</section>
+<section>
+  <h2>Settings (this device)</h2>
+  <div class="set">
+    <div><label>Handling / stop (min)</label><input id="s_handle" type="number" inputmode="decimal" min="0" max="30" step="0.5"></div>
+    <div><label>Target wait (min)</label><input id="s_limit" type="number" inputmode="numeric" min="5" max="120"></div>
+    <div><label>Outer limit (min)</label><input id="s_outer" type="number" inputmode="numeric" min="5" max="180"></div>
+    <div><label>"On the way" allowance (min)</label><input id="s_allow" type="number" inputmode="decimal" min="0" max="15" step="0.5"></div>
+    <div><label>Fallback speed (mph)</label><input id="s_mph" type="number" inputmode="numeric" min="5" max="60"></div>
+  </div>
+  <div class="small" style="margin-top:6px">Orders, order times, delivered status, base and the "back at base" reset are shared live with everyone on this link. Settings and the optional GPS override stay on this device.</div>
+</section>
+</main>
+<div id="nav" hidden></div>
+<script>
+/*OPTIMISER*/
+const BASE = location.pathname.replace(/\/+$/, "");
+const $ = (id) => document.getElementById(id);
+const PC_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
+const fmtT = (ms) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+let orders = load("dr.orders", []), viewers = 0, mode = "off";
+let base = load("dr.base", null);             // shared base {lat,lng,label} (localStorage = offline cache / legacy per-device base)
+if (!base) { const legacy = load("dr.start", null); if (legacy && legacy.kind === "base") { base = { lat: legacy.lat, lng: legacy.lng, label: legacy.label }; save("dr.base", base); } }
+let shift = { resetAt: 0 };
+let gpsPos = null, gpsOn = false;             // optional per-device GPS override, off by default
+let start = null;                            // effective start used for routing & navigation
+function computeStart() {
+  if (gpsOn && gpsPos) return gpsPos;
+  return currentStart(orders, shift, base);
+}
+function startLabel() {
+  const s = start;
+  if (!s) return base ? "Starting from: base" : "Starting from: base not set — set a base postcode below";
+  if (s.kind === "gps") return "Starting from: 📍 my GPS location (this device only)";
+  if (s.kind === "last") return "Starting from: " + s.label + (s.note ? " (" + s.note + ")" : "") + " (delivered " + fmtT(s.at) + ")";
+  return "Starting from: base" + (s.label ? " · " + s.label : "");
+}
+function refreshStart() { start = computeStart(); $("startfrom").textContent = startLabel(); }
+let settings = Object.assign({ handle: 2, limit: 30, outer: 40, allow: 3, mph: 15 }, load("dr.settings", {}));
+let plan = null, planSrc = "", cfg = { gmapsKey: null }, G = { ok: false };
+
+/* ---------- realtime ---------- */
+function setConn(m) {
+  mode = m; const el = $("live"); el.className = m === "on" ? "on" : m === "poll" ? "poll" : "off";
+  $("livet").textContent = m === "on" ? "Live · " + viewers + (viewers === 1 ? " person viewing" : " people viewing") : m === "poll" ? "Syncing (poll)" : "Offline — retrying";
+}
+function applyState(s) {
+  if (s.orders) { orders = s.orders; save("dr.orders", orders); }
+  if ("base" in s && s.base) { base = s.base; save("dr.base", base); }
+  if (s.shift) shift = s.shift;
+  updateStartInfo();
+  refreshStart();
+  if (typeof s.viewers === "number") viewers = s.viewers;
+  setConn(mode); schedulePlan(); renderAll();
+}
+let ws, wsTimer, pollTimer, backoff = 1000, pingTimer;
+function connect() {
+  clearTimeout(wsTimer);
+  try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + BASE + "/ws"); } catch (e) { return fallback(); }
+  const mine = ws;
+  ws.onopen = () => { backoff = 1000; stopPoll(); setConn("on"); clearInterval(pingTimer); pingTimer = setInterval(() => { try { mine.send("ping"); } catch (e) {} }, 25000); };
+  ws.onmessage = (e) => { if (e.data === "pong") return; try { const m = JSON.parse(e.data); if (m.type === "state") { setConn("on"); applyState(m); } } catch (x) {} };
+  ws.onclose = () => { if (mine !== ws) return; clearInterval(pingTimer); fallback(); };
+  ws.onerror = () => { try { mine.close(); } catch (e) {} };
+}
+function fallback() {
+  setConn("poll"); startPoll();
+  wsTimer = setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 15000);
+}
+function startPoll() { if (pollTimer) return; poll(); pollTimer = setInterval(poll, 4000); }
+function stopPoll() { clearInterval(pollTimer); pollTimer = null; }
+async function poll() {
+  try { const r = await fetch(BASE + "/api/orders", { cache: "no-store" }); if (r.ok) { const s = await r.json(); applyState(s); setConn(mode === "on" ? "on" : "poll"); } else setConn("off"); }
+  catch (e) { setConn("off"); }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (!ws || ws.readyState > 1) { backoff = 1000; connect(); } poll(); schedulePlan(); } });
+async function mutate(method, path, body) {
+  const r = await fetch(BASE + path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Server error " + r.status);
+  const s = await r.json(); if (mode !== "on") s.viewers = viewers; applyState(s); return s;
+}
+
+/* ---------- travel times ---------- */
+const mph2kmh = (m) => m * 1.609;
+const fallbackT = (a, b) => estimateSec(a, b, mph2kmh(settings.mph));
+let googleDownUntil = 0;
+const gcache = new Map();
+const k4 = (n, isStart) => n.lat.toFixed(isStart ? 3 : 4) + "," + n.lng.toFixed(isStart ? 3 : 4);
+async function routesMatrix(origins, dests) {
+  const wp = (n) => ({ waypoint: { location: { latLng: { latitude: n.lat, longitude: n.lng } } } });
+  const r = await fetch("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": cfg.gmapsKey, "X-Goog-FieldMask": "originIndex,destinationIndex,duration,condition,status" },
+    body: JSON.stringify({ origins: origins.map(wp), destinations: dests.map(wp), travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE" }),
+  });
+  if (!r.ok) throw new Error("Routes API " + r.status + " " + (await r.text()).slice(0, 160));
+  return r.json();
+}
+async function googleMatrix(nodes, hasStart) {
+  const m = nodes.length; if (m > 25) throw new Error("too many stops for matrix");
+  const now = Date.now(), keys = nodes.map((n, i) => k4(n, hasStart && i === 0));
+  const fresh = (i, j) => { const c = gcache.get(keys[i] + ">" + keys[j]); return c && now - c.at < (hasStart && i === 0 ? 120000 : 480000) ? c : null; };
+  const missing = nodes.map(() => []);
+  for (let i = 0; i < m; i++) for (let j = 1; j < m; j++) if (i !== j && !fresh(i, j)) missing[i].push(j);
+  const full = [], part = [];
+  for (let i = 0; i < m; i++) if (missing[i].length) (missing[i].length * 2 >= m - 1 ? full : part).push(i);
+  const jobs = [];
+  if (full.length) jobs.push([full, [...Array(m - 1).keys()].map((x) => x + 1)]);
+  if (part.length) jobs.push([part, [...new Set(part.flatMap((i) => missing[i]))]]);
+  await Promise.all(jobs.map(async ([os, ds]) => {
+    const res = await routesMatrix(os.map((i) => nodes[i]), ds.map((j) => nodes[j]));
+    for (const e of res) {
+      const i = os[e.originIndex || 0], j = ds[e.destinationIndex || 0];
+      if (e.duration && i !== j) gcache.set(keys[i] + ">" + keys[j], { at: now, s: parseFloat(e.duration) });
+    }
+  }));
+  return nodes.map((a, i) => nodes.map((b, j) => { if (i === j) return 0; const c = gcache.get(keys[i] + ">" + keys[j]); return c ? c.s : fallbackT(a, b); }));
+}
+let osrmCache = { key: "", at: 0, T: null };
+async function osrmMatrix(nodes) {
+  if (nodes.length > 90) throw new Error("too many for OSRM");
+  const key = nodes.map((n) => n.lat.toFixed(4) + "," + n.lng.toFixed(4)).join(";");
+  if (osrmCache.key === key && Date.now() - osrmCache.at < 300000) return osrmCache.T;
+  const coords = nodes.map((n) => n.lng.toFixed(5) + "," + n.lat.toFixed(5)).join(";");
+  const r = await fetch("https://router.project-osrm.org/table/v1/driving/" + coords + "?annotations=duration");
+  if (!r.ok) throw new Error("OSRM " + r.status);
+  const j = await r.json(); if (j.code !== "Ok") throw new Error("OSRM " + j.code);
+  // public OSRM has no live traffic and is optimistic in towns: pad by 20%
+  const T = j.durations.map((row, i) => row.map((d, k) => (i === k ? 0 : d == null ? fallbackT(nodes[i], nodes[k]) : d * 1.2)));
+  osrmCache = { key, at: Date.now(), T }; return T;
+}
+async function getMatrix(nodes, hasStart) {
+  if (!hasStart) {
+    const T = await osrmOrEst(nodes.slice(1));
+    return { T: [[0, ...nodes.slice(1).map(() => 0)], ...T.T.map((row) => [0, ...row])], src: T.src };
+  }
+  return osrmOrEst(nodes);
+}
+async function osrmOrEst(nodes) {
+  if (nodes.length < 2) return { T: nodes.map(() => [0]), src: "none" };
+  if (cfg.gmapsKey && Date.now() > googleDownUntil) {
+    try { const T = await googleMatrix(nodes, true); return { T, src: "Google Routes (live traffic)" }; }
+    catch (e) { googleDownUntil = Date.now() + 120000; console.warn("Google matrix failed:", String(e.message).replace(cfg.gmapsKey, "***")); }
+  }
+  try { return { T: await osrmMatrix(nodes), src: "OSRM road network (no live traffic, +20%)" }; }
+  catch (e) { console.warn("OSRM failed", e.message); }
+  return { T: nodes.map((a) => nodes.map((b) => (a === b ? 0 : fallbackT(a, b)))), src: "straight-line estimate @ " + settings.mph + " mph" };
+}
+/* ---------- planning ---------- */
+let planning = false, again = false, planTimer;
+function schedulePlan() { clearTimeout(planTimer); planTimer = setTimeout(replan, 150); }
+async function replan() {
+  if (planning) { again = true; return; }
+  planning = true;
+  try {
+    const active = orders.filter((o) => !o.delivered);
+    if (!active.length) { plan = null; renderAll(); return; }
+    refreshStart();
+    const hasStart = !!start;
+    const nodes = hasStart ? [start, ...active] : [active[0], ...active];
+    let T, src;
+    if (hasStart) ({ T, src } = await getMatrix(nodes, true));
+    else ({ T, src } = await getMatrix(nodes, false));
+    plan = planRoute(active, T, { now: Date.now(), limitMin: settings.limit, outerMin: settings.outer, allowMin: settings.allow, handleMin: settings.handle });
+    planSrc = src + (hasStart ? "" : " · no start set");
+    plan.hasStart = hasStart; renderAll();
+  } catch (e) { console.error(e); $("src").textContent = "Planning error: " + e.message; }
+  finally { planning = false; if (again) { again = false; schedulePlan(); } }
+}
+setInterval(schedulePlan, 30000);
+
+/* ---------- rendering ---------- */
+function renderAll() { renderStops(); renderMap(); }
+function renderStops() {
+  const done = orders.filter((o) => o.delivered);
+  $("donesec").hidden = !done.length; $("donen").textContent = done.length;
+  $("done").innerHTML = done.map((o) => '<div class="stop green" style="opacity:.7"><div class="body"><div class="t">' + esc(o.postcode || o.label) + (o.note ? " · " + esc(o.note) : "") + '</div><div class="small">in ' + fmtT(o.ts) + ' · delivered ' + fmtT(o.deliveredAt || o.ts) + '</div></div><button data-undo="' + o.id + '" style="min-height:44px">Undo</button></div>').join("");
+  const nav = $("nav"), banner = $("banner");
+  if (!plan || !plan.items.length) {
+    $("stops").innerHTML = ""; $("empty").hidden = false; banner.hidden = true; nav.hidden = true; $("src").textContent = ""; return;
+  }
+  $("empty").hidden = true;
+  const nLate = plan.lateList.length, over = plan.over40 || [];
+  banner.hidden = false;
+  const nm = (l) => "#" + l.pos + " " + (l.postcode || "order") + (l.note ? " (" + l.note + ")" : "") + " waits " + Math.ceil(l.waitMin) + " min";
+  if (nLate) {
+    banner.className = "warn";
+    const parts = [];
+    if (over.length) parts.push("🛑 Over the " + settings.outer + "-min outer limit: " + over.map(nm).join("; ") + ".");
+    const rest = plan.lateList.filter((l) => !over.some((o) => o.id === l.id));
+    if (rest.length) parts.push("⚠ Over the " + settings.limit + "-min target: " + rest.map(nm).join("; ") + ".");
+    banner.textContent = parts.join(" ") + " Done by " + fmtT(plan.finish) + ".";
+  } else { banner.className = "good"; banner.textContent = "✓ All " + plan.items.length + " on time. Finish about " + fmtT(plan.finish) + "."; }
+  $("src").textContent = "Travel times: " + planSrc + " · " + plan.method + " · ranked by lateness, then total waiting" + (plan.hasGroups ? ", grouping only as a tiebreak" : "") + " · updated " + fmtT(Date.now());
+  let h = "", i = 0;
+  const items = plan.items;
+  while (i < items.length) {
+    let j = i; while (j + 1 < items.length && items[j + 1].group === items[i].group) j++;
+    const inGroup = j > i;
+    if (inGroup) h += '<div class="group"><div class="gl">GROUP · ' + (j - i + 1) + ' drops close together</div>';
+    for (let k = i; k <= j; k++) h += stopHtml(items[k], k);
+    if (inGroup) h += "</div>";
+    i = j + 1;
+  }
+  $("stops").innerHTML = h; tickLive();
+  const legs = mapsLegs(plan.hasStart ? start : null, items.map((x) => x.stop));
+  nav.hidden = false;
+  nav.innerHTML = legs.map((l, n) => '<a class="btn' + (n ? " alt" : "") + '" target="_blank" rel="noopener" href="' + l.url + '">' + (n === 0 ? "🧭 Navigate in Google Maps" + (legs.length > 1 ? " (stops " + l.from + "–" + l.to + ")" : "") : "Next: stops " + l.from + "–" + l.to) + "</a>").join("");
+}
+function tickLive() {
+  const now = Date.now();
+  document.querySelectorAll(".wn").forEach((e) => { e.textContent = "waiting " + Math.max(0, Math.floor((now - +e.dataset.ts) / 60000)) + " min"; });
+  document.querySelectorAll(".lf").forEach((e) => { const m = (+e.dataset.dl - now) / 60000; e.textContent = m >= 0 ? Math.ceil(m) + " min left" : "over by " + Math.ceil(-m) + " min"; e.style.color = m < 0 ? "var(--r)" : m < 8 ? "var(--a)" : ""; });
+}
+setInterval(tickLive, 10000);
+function stopHtml(it, k) { const items = plan.items;
+  const s = statusOf(it, plan.P), o = it.stop;
+  const chip = "waits " + Math.ceil(it.waitMin) + " min" + (s === "darkred" ? " · over " + settings.outer + " limit" : it.waitMin > settings.limit ? " · over " + settings.limit : "");
+  return '<div class="stop ' + s + '"><div class="num">' + (k + 1) + '</div><div class="body">' +
+    '<div class="t">' + esc(o.postcode || o.label) + (o.note ? " · " + esc(o.note) : "") + '</div>' +
+    (o.label && o.label !== o.postcode ? '<div class="small">' + esc(o.label) + '</div>' : "") +
+    '<div>ETA <b>' + fmtT(it.arrival) + '</b> <span class="chip ' + s + '">' + chip + '</span></div>' +
+    '<div class="why">' + esc(it.reason) + '</div>' +
+    '<div class="small">⏱ <b class="wn" data-ts="' + o.ts + '"></b> · <b class="lf" data-dl="' + it.deadline + '"></b></div>' +
+    '<div class="small">Ordered ' + fmtT(o.ts) + ' · will have waited ' + Math.max(0, Math.round(it.waitMin)) + ' min on arrival (limit ' + settings.limit + ') · drive ' + Math.max(1, Math.round(it.legSec / 60)) + ' min</div>' +
+    '<div class="acts"><a class="btn" target="_blank" rel="noopener" href="' + legUrl(k === 0 ? (plan.hasStart ? start : null) : items[k - 1].stop, o) + '">🧭 Go</a>' +
+    '<button class="ok" data-done="' + o.id + '">✓ Delivered</button><button data-edit="' + o.id + '">🕒</button><button class="del" data-del="' + o.id + '">✕</button></div></div></div>';
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  try {
+    if (t.dataset.done) await mutate("PATCH", "/api/orders/" + t.dataset.done, { delivered: true });
+    else if (t.dataset.undo) await mutate("PATCH", "/api/orders/" + t.dataset.undo, { delivered: false });
+    else if (t.dataset.del) { if (confirm("Remove this order for everyone?")) await mutate("DELETE", "/api/orders/" + t.dataset.del); }
+    else if (t.dataset.edit) {
+      const o = orders.find((x) => x.id === t.dataset.edit); const v = prompt("Time the order came in (HH:MM)", new Date(o.ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }));
+      const ts = v && parseTime(v); if (ts) await mutate("PATCH", "/api/orders/" + o.id, { ts });
+    }
+  } catch (err) { say(err.message, true); }
+});
+$("cleardone").onclick = () => mutate("POST", "/api/clear-delivered").catch((e) => say(e.message, true));
+function say(t, err) { const m = $("msg"); m.textContent = t; m.className = "small" + (err ? " err" : ""); }
+function parseTime(v) {
+  const m = String(v).match(/^(\d{1,2})[:.](\d{2})$/); if (!m) return null;
+  const d = new Date(); d.setHours(+m[1], +m[2], 0, 0);
+  if (d.getTime() > Date.now() + 5 * 60000) d.setDate(d.getDate() - 1);
+  return d.getTime();
+}
+
+/* ---------- map: Google Maps JS API (with key) or keyless embed ---------- */
+let map, dirRenderer, markers = [], poly, lastDrawSig = "", lastSeqKey = "", lastDrawAt = 0, lastEmbed = "";
+const statusColour = { green: "#16a34a", amber: "#d97706", red: "#dc2626", darkred: "#7f1d1d" };
+function renderMap() {
+  const el = $("map");
+  if (!plan || !plan.items.length) { el.style.display = "none"; if (map) { clearRouteLines(); markers.forEach((m) => m.setMap(null)); markers = []; lastSeqKey = ""; lastDrawSig = ""; } return; }
+  el.style.display = "";
+  const stops = plan.items.map((i) => i.stop);
+  if (G.ok) return renderGMap(stops);
+  const u = embedUrl(start, stops);
+  if (u !== lastEmbed) { lastEmbed = u; el.innerHTML = '<iframe loading="lazy" referrerpolicy="origin" allowfullscreen src="' + u + '"></iframe>'; }
+}
+function renderGMap(stops) {
+  const el = $("map");
+  if (!map) {
+    el.innerHTML = ""; lastEmbed = "";
+    map = new google.maps.Map(el, { center: { lat: 54.5, lng: -3 }, zoom: 6, mapTypeControl: false, streetViewControl: false, fullscreenControl: true, gestureHandling: "greedy" });
+    dirRenderer = new google.maps.DirectionsRenderer({ map, suppressMarkers: true, preserveViewport: false, polylineOptions: { strokeColor: "#2563eb", strokeWeight: 5, strokeOpacity: 0.85 } });
+  }
+  markers.forEach((m) => m.setMap(null)); markers = [];
+  const bounds = new google.maps.LatLngBounds();
+  if (start) { markers.push(new google.maps.Marker({ map, position: start, label: { text: "S", color: "#fff", fontWeight: "700" }, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 13, fillColor: "#0f172a", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 }, zIndex: 1 })); bounds.extend(start); }
+  plan.items.forEach((it, k) => {
+    const p = { lat: it.stop.lat, lng: it.stop.lng }; bounds.extend(p);
+    markers.push(new google.maps.Marker({ map, position: p, title: it.stop.postcode, zIndex: 10, label: { text: String(k + 1), color: "#fff", fontWeight: "700" }, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 15, fillColor: statusColour[statusOf(it, plan.P)], fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 } }));
+  });
+  const sKey = start ? start.lat.toFixed(3) + start.lng.toFixed(3) : "-", seqKey = plan.items.map((i) => i.stop.id).join(","), sig = sKey + "|" + seqKey;
+  const seqChanged = seqKey !== lastSeqKey || sig !== lastDrawSig; // start position or stop order changed -> redraw now
+  if (seqChanged || Date.now() - lastDrawAt > 300000) {
+    const fit = seqChanged; lastDrawSig = sig; lastSeqKey = seqKey; lastDrawAt = Date.now();
+    drawRoute(stops, bounds, fit);
+  }
+}
+let drawGen = 0;
+function clearRouteLines() { // remove every drawn line: old polyline, dashed fallback and the directions layer
+  drawGen++;
+  if (poly) { try { poly.setMap(null); } catch (e) {} poly = null; }
+  if (dirRenderer) { try { dirRenderer.setMap(null); dirRenderer.setDirections({ routes: [] }); } catch (e) {} }
+}
+async function drawRoute(stops, bounds, fit) {
+  clearRouteLines();
+  const gen = drawGen;
+  const stale = () => gen !== drawGen;
+  const pts = (start ? [start] : []).concat(stops).map((p) => ({ lat: p.lat, lng: p.lng }));
+  if (pts.length < 2) { if (fit && pts.length) { map.setCenter(pts[0]); map.setZoom(14); } return; }
+  const origin = pts[0], destination = pts[pts.length - 1], mid = pts.slice(1, -1);
+  let path = null;
+  try { // Routes API polyline (legacy Directions is not available on this project)
+    const wp = (n) => ({ location: { latLng: { latitude: n.lat, longitude: n.lng } } });
+    if (mid.length > 25) throw new Error("too many");
+    const r = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", { method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": cfg.gmapsKey, "X-Goog-FieldMask": "routes.polyline.encodedPolyline" },
+      body: JSON.stringify({ origin: wp(origin), destination: wp(destination), intermediates: mid.map(wp), travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE" }) });
+    const j = await r.json(); const enc = j.routes && j.routes[0] && j.routes[0].polyline && j.routes[0].polyline.encodedPolyline;
+    if (enc) path = google.maps.geometry.encoding.decodePath(enc);
+  } catch (e) {}
+  if (stale()) return; // a newer replan has drawn since; never add an outdated line
+  poly = new google.maps.Polyline(path
+    ? { map, path, strokeColor: "#2563eb", strokeWeight: 5, strokeOpacity: 0.85 }
+    : { map, path: pts, strokeColor: "#2563eb", strokeWeight: 4, strokeOpacity: 0.7, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 }, offset: "0", repeat: "14px" }] });
+  if (fit) map.fitBounds(bounds, 40);
+}
+function googleFailed(why) { G.ok = false; cfg.gmapsKey = cfg.gmapsKey; googleDownUntil = Infinity; map = null; lastEmbed = ""; console.warn("Google Maps unavailable:", why); $("src").textContent = "Google Maps key rejected/unavailable — using keyless map. " + why; schedulePlan(); }
+window.gm_authFailure = () => googleFailed("(auth failure — check API restrictions & referrer)");
+function loadGoogle() {
+  return new Promise((resolve) => {
+    window.__gmReady = () => { G.ok = true; resolve(true); };
+    const s = document.createElement("script");
+    s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(cfg.gmapsKey) + "&v=weekly&loading=async&libraries=places,geometry&callback=__gmReady";
+    s.async = true; s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- start point (shared: last delivered drop, else base; optional per-device GPS) ---------- */
+refreshStart();
+let watchId = null, lastPlanPos = null;
+function stopGps() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; gpsOn = false; gpsPos = null; $("gps").textContent = "📍 Use my GPS instead"; $("gps").classList.remove("pri"); refreshStart(); schedulePlan(); }
+$("gps").onclick = () => {
+  if (gpsOn) return stopGps();
+  if (!navigator.geolocation) return say("Geolocation not available", true);
+  gpsOn = true; $("gps").textContent = "📍 GPS on — tap to turn off"; $("gps").classList.add("pri"); $("startinfo").textContent = "Finding you…";
+  watchId = navigator.geolocation.watchPosition((p) => {
+    const here = { lat: p.coords.latitude, lng: p.coords.longitude, kind: "gps", label: "GPS" };
+    const moved = !gpsPos || !lastPlanPos || haversineM(here, lastPlanPos) > 250;
+    gpsPos = here; refreshStart();
+    if (moved) { lastPlanPos = here; schedulePlan(); }
+  }, (err) => { say("Location error: " + err.message, true); stopGps(); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+};
+$("backbase").onclick = () => mutate("POST", "/api/base-reset").catch((e) => say(e.message, true));
+$("setbase").onclick = async () => {
+  const q = $("base").value.trim(); if (!q) return;
+  try { const r = await geocodePostcode(q); await mutate("POST", "/api/base", { lat: r.lat, lng: r.lng, label: r.postcode }); base = { lat: r.lat, lng: r.lng, label: r.postcode }; save("dr.base", base); $("base").value = ""; refreshStart(); updateStartInfo(); schedulePlan(); }
+  catch (e) { $("startinfo").textContent = e.message; }
+};
+updateStartInfo();
+function updateStartInfo() {
+  $("startinfo").textContent = (base ? "Base: " + base.label : "No base set — type a base postcode.") + " The route starts from the last delivered drop (shared with everyone), or base when nothing has been delivered since the last \"Back to base\".";
+}
+
+/* ---------- add order ---------- */
+async function geocodePostcode(q) {
+  const pc = q.toUpperCase().replace(/\s+/g, "");
+  if (!PC_RE.test(pc)) throw new Error("That doesn't look like a UK postcode");
+  try {
+    const r = await fetch("https://api.postcodes.io/postcodes/" + encodeURIComponent(pc));
+    if (r.status === 404) throw Object.assign(new Error("Postcode not found"), { final: true });
+    if (!r.ok) throw new Error("postcodes.io " + r.status);
+    const j = (await r.json()).result;
+    if (j.latitude == null) throw Object.assign(new Error("Postcode has no location"), { final: true });
+    return { lat: j.latitude, lng: j.longitude, postcode: j.postcode, label: [j.postcode, j.admin_ward || j.parish, j.admin_district].filter(Boolean).join(", ") };
+  } catch (e) {
+    if (e.final) throw e;
+    if (G.ok) { // Google geocoder fallback
+      const res = await new google.maps.Geocoder().geocode({ address: q + ", UK" }).catch(() => null);
+      if (res && res.results[0]) { const l = res.results[0].geometry.location; return { lat: l.lat(), lng: l.lng(), postcode: q.toUpperCase(), label: res.results[0].formatted_address }; }
+    }
+    throw new Error("Couldn't look up the postcode (offline?)");
+  }
+}
+let suggestions = [], selected = null, token = null, sTimer;
+$("pc").addEventListener("input", () => {
+  selected = null; clearTimeout(sTimer); const q = $("pc").value.trim();
+  if (!G.ok || q.length < 3 || PC_RE.test(q.replace(/\s+/g, "")) ) { hideSugg(); return; }
+  sTimer = setTimeout(() => suggest(q), 250);
+});
+function hideSugg() { suggestions = []; $("sugg").hidden = true; }
+async function suggest(q) {
+  try {
+    const { AutocompleteSuggestion, AutocompleteSessionToken } = await google.maps.importLibrary("places");
+    token = token || new AutocompleteSessionToken();
+    const req = { input: q, sessionToken: token, includedRegionCodes: ["gb"], region: "gb", language: "en-GB" };
+    if (start) req.locationBias = { center: { lat: start.lat, lng: start.lng }, radius: 30000 };
+    const { suggestions: sg } = await AutocompleteSuggestion.fetchAutocompleteSuggestions(req);
+    if ($("pc").value.trim() !== q) return;
+    suggestions = sg.filter((s) => s.placePrediction).slice(0, 5);
+    $("sugg").innerHTML = suggestions.map((s, i) => '<li data-i="' + i + '">' + esc(s.placePrediction.text.toString()) + "</li>").join("");
+    $("sugg").hidden = !suggestions.length;
+  } catch (e) { hideSugg(); }
+}
+$("sugg").addEventListener("click", (e) => { const li = e.target.closest("li"); if (!li) return; selected = suggestions[+li.dataset.i]; $("pc").value = selected.placePrediction.text.toString(); $("sugg").hidden = true; });
+async function resolvePlace(sg) {
+  const place = sg.placePrediction.toPlace();
+  await place.fetchFields({ fields: ["location", "formattedAddress", "addressComponents"] });
+  token = null;
+  const pcomp = (place.addressComponents || []).find((c) => c.types.includes("postal_code"));
+  return { lat: place.location.lat(), lng: place.location.lng(), postcode: pcomp ? pcomp.longText : "", label: place.formattedAddress };
+}
+// Location sanity: a Places result must sit near its own postcode, and no order may be >30 km from
+// everything else (other orders and base) unless the user confirms it.
+async function checkLocation(g) {
+  const pc = String(g.postcode || "").replace(/\s+/g, "");
+  if (PC_RE.test(pc)) {
+    try {
+      const r = await fetch("https://api.postcodes.io/postcodes/" + encodeURIComponent(pc));
+      if (r.ok) { const c = (await r.json()).result; if (c && c.latitude != null) { const d = haversineM(g, { lat: c.latitude, lng: c.longitude });
+        if (d > 2000) { g = { ...g, lat: c.latitude, lng: c.longitude, postcode: c.postcode }; say("Address pin was " + (d / 1000).toFixed(1) + " km from " + c.postcode + " — using the postcode location"); } } }
+    } catch (e) {}
+  }
+  const refs = orders.map((o) => ({ lat: o.lat, lng: o.lng })).concat(base ? [base] : []);
+  if (refs.length) {
+    const d = Math.min(...refs.map((x) => haversineM(g, x)));
+    if (d > 30000 && !confirm("This location is " + Math.round(d / 1000) + " km from all the other orders and base. Add it anyway?")) throw new Error("Not added — location looked wrong");
+  }
+  return g;
+}
+let adding = false;
+$("add").onclick = async () => {
+  if (adding) return; const q = $("pc").value.trim(); if (!q) return say("Enter a postcode", true);
+  adding = true; $("add").disabled = true; say("Looking up…");
+  try {
+    let g;
+    if (selected) g = await resolvePlace(selected);
+    else if (PC_RE.test(q.replace(/\s+/g, ""))) g = await geocodePostcode(q);
+    else if (G.ok && suggestions.length) g = await resolvePlace(suggestions[0]);
+    else throw new Error("Enter a valid UK postcode");
+    g = await checkLocation(g);
+    const tv = $("otime").value; let ts = tv ? parseTime(tv) : undefined; /* blank = server clock at the moment it is added */
+    await mutate("POST", "/api/orders", { postcode: g.postcode || q, label: g.label, note: $("note").value.trim(), lat: g.lat, lng: g.lng, ts });
+    $("pc").value = ""; $("note").value = ""; $("otime").value = ""; hideSugg(); selected = null; say("Added " + (g.postcode || q) + " ✓");
+  } catch (e) { say(e.message, true); }
+  finally { adding = false; $("add").disabled = false; }
+};
+$("pc").addEventListener("keydown", (e) => { if (e.key === "Enter") $("add").click(); });
+$("base").addEventListener("keydown", (e) => { if (e.key === "Enter") $("setbase").click(); });
+
+/* ---------- settings ---------- */
+for (const [id, key] of [["s_handle", "handle"], ["s_limit", "limit"], ["s_outer", "outer"], ["s_allow", "allow"], ["s_mph", "mph"]]) {
+  $(id).value = settings[key];
+  $(id).addEventListener("change", () => { const v = parseFloat($(id).value); if (v >= 0) { settings[key] = v; save("dr.settings", settings); osrmCache.at = 0; schedulePlan(); } });
+}
+
+/* ---------- boot ---------- */
+renderAll(); schedulePlan(); connect();
+fetch(BASE + "/config", { cache: "no-store" }).then((r) => r.json()).then(async (c) => {
+  cfg = c;
+  if (c.gmapsKey) { const ok = await loadGoogle(); if (!ok) googleFailed("(script failed to load)"); else { map = null; schedulePlan(); } }
+}).catch(() => {});
+</script></body></html>

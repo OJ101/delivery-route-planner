@@ -142,7 +142,7 @@ export class Hub extends DurableObject {
       this.broadcast();
       return json(this.state());
     }
-    if (p === "/internal/publish-stats" && req.method === "POST") {
+    if ((p === "/internal/publish-stats" || p === "/api/publish-stats") && req.method === "POST") {
       return json(await this.publishStats());
     }
     if (p === "/api/stats" && req.method === "GET") return json({ csv: this.statsCsv() });
@@ -170,7 +170,19 @@ export class Hub extends DurableObject {
     });
     return [head, ...lines].join("\n") + "\n";
   }
+  backfillStats() {
+    if (this.metaGet("statsBackfilled")) return;
+    const have = this.sql.exec("SELECT COUNT(*) AS n FROM stats_added").toArray()[0].n;
+    if (!have) {
+      for (const o of this.sql.exec("SELECT id, ts, delivered, delivered_at FROM orders").toArray()) {
+        this.countAdded(o.ts);
+        if (o.delivered && o.delivered_at) this.sql.exec("INSERT OR REPLACE INTO stats_delivered (id, day, wait_s) VALUES (?, ?, ?)", o.id, londonDay(o.delivered_at), Math.max(0, (o.delivered_at - o.ts) / 1000));
+      }
+    }
+    this.metaSet("statsBackfilled", true);
+  }
   async publishStats() {
+    this.backfillStats();
     const env = this.env;
     if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return { ok: false, reason: "github not configured" };
     const csv = this.statsCsv();
